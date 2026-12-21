@@ -139,6 +139,9 @@
         <span>🐟</span>
         <span id="treats-eaten-badge">0</span>
       </div>
+      <button id="fullscreen-btn" title="Toggle Fullscreen" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 py-2 rounded-lg border border-slate-700 transition active:scale-95">
+        ⛶
+      </button>
       <button id="toggle-chat-btn" class="lg:hidden bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-3 py-2 rounded-lg border border-slate-700 transition active:scale-95">
         Chat
       </button>
@@ -905,78 +908,95 @@
         console.error('Firebase init error:', err);
         isOnline = false;
         connDot.className = 'w-2 h-2 rounded-full bg-rose-400 inline-block';
-        connText.textContent = 'Offline';
-        showToast(`Offline mode: ${err.code || 'check Firebase settings'}`);
+        connText.textContent = 'Offline (Tap to retry)';
+        connText.style.cursor = 'pointer';
+        connText.onclick = () => initFirebase();
+        const hint = err.code === 'auth/operation-not-allowed'
+          ? 'Enable Anonymous Auth in Firebase Console!'
+          : err.code === 'permission-denied'
+            ? 'Update Firestore Rules to allow read/write!'
+            : (err.code || err.message || 'Check Firebase settings');
+        showToast(`DB Error: ${hint}`);
       }
+    }
+
+    // Fullscreen toggle
+    const fullscreenBtn = document.getElementById('fullscreen-btn');
+    fullscreenBtn.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {
+          showToast('Fullscreen not supported here');
+        });
+      } else {
+        document.exitFullscreen?.();
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      fullscreenBtn.textContent = document.fullscreenElement ? '🗗' : '⛶';
+      setTimeout(updateCamera, 100);
+    });
+
+    function subscribeToWorld() {
+      if (!db || !currentUser) return;
+      onSnapshot(
+        collection(db, 'artifacts', appId, 'public', 'data', 'cats'),
+        (snap) => {
+          const next = {};
+          snap.forEach((d) => { next[d.id] = d.data(); });
+          allCats = next;
+          renderCats();
+        },
+        (err) => console.error('Cats snapshot error:', err)
+      );
+
+      onSnapshot(
+        collection(db, 'artifacts', appId, 'public', 'data', 'treats'),
+        (snap) => {
+          const next = {};
+          snap.forEach((d) => { next[d.id] = d.data(); });
+          activeTreats = next;
+          renderTreats();
+        },
+        (err) => console.error('Treats snapshot error:', err)
+      );
+
+      onSnapshot(
+        collection(db, 'artifacts', appId, 'public', 'data', 'chat'),
+        (snap) => {
+          const next = [];
+          snap.forEach((d) => { next.push(d.data()); });
+          chatMessages = next;
+          renderChat();
+        },
+        (err) => console.error('Chat snapshot error:', err)
+      );
     }
 
     async function syncMyCat() {
-      if (!currentUser || !db) return;
+      if (!isOnline || !db || !currentUser) return;
       try {
-        const myDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'cats', currentUser.uid);
-        await setDoc(myDocRef, {
-          name: myCat.name,
-          colorIndex: myCat.colorIndex,
-          x: myCat.x,
-          y: myCat.y,
-          facing: myCat.facing,
-          sleeping: myCat.sleeping,
-          lastMessage: myCat.lastMessage,
-          lastMessageAt: myCat.lastMessageAt,
-          treatsEaten: myCat.treatsEaten,
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'cats', currentUser.uid), {
+          ...myCat,
           updatedAt: Date.now()
         }, { merge: true });
-      } catch (err) {
-        console.error("Sync cat error:", err);
+      } catch (e) {
+        console.error('Sync error:', e);
       }
     }
 
-    function subscribeToWorld() {
-      if (!currentUser || !db) return;
-
-      onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'cats'), (snap) => {
-        const next = {};
-        snap.forEach((d) => { next[d.id] = d.data(); });
-        allCats = next;
-        if (allCats[currentUser.uid]) {
-          myCat.treatsEaten = allCats[currentUser.uid].treatsEaten || myCat.treatsEaten;
-          treatsEatenBadge.textContent = `${myCat.treatsEaten}`;
-        }
-        renderCats();
-      }, (err) => console.error(err));
-
-      onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'treats'), (snap) => {
-        const next = {};
-        snap.forEach((d) => { next[d.id] = d.data(); });
-        activeTreats = next;
-        renderTreats();
-        checkAndEatTreats();
-      }, (err) => console.error(err));
-
-      onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'chat'), (snap) => {
-        const next = [];
-        snap.forEach((d) => { next.push({ id: d.id, ...d.data() }); });
-        chatMessages = next;
-        renderChat();
-      }, (err) => console.error(err));
-    }
-
     async function checkAndEatTreats() {
-      const now = Date.now();
-      for (const [treatId, treat] of Object.entries(activeTreats)) {
-        if (now - (treat.createdAt || now) > 60000) continue;
-        const dist = Math.hypot((treat.x ?? 1200) - myCat.x, (treat.y ?? 800) - myCat.y);
-        if (dist < 48) {
-          delete activeTreats[treatId];
-          renderTreats();
+      for (const [id, treat] of Object.entries(activeTreats)) {
+        if (Math.hypot(myCat.x - treat.x, myCat.y - treat.y) < 42) {
+          delete activeTreats[id];
           myCat.treatsEaten = (myCat.treatsEaten || 0) + 1;
-          treatsEatenBadge.textContent = `${myCat.treatsEaten}`;
-          if (isOnline && currentUser && db) {
+          treatsEatenBadge.textContent = myCat.treatsEaten;
+          renderTreats();
+          showToast(`Yum! ${treat.emoji || '🐟'}`);
+          if (isOnline && db && currentUser && !id.startsWith('local-')) {
             try {
-              await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'treats', treatId));
+              await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'treats', id));
               await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'cats', currentUser.uid), {
-                treatsEaten: increment(1),
-                updatedAt: Date.now()
+                treatsEaten: increment(1)
               });
             } catch (e) {}
           }
