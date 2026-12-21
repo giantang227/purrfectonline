@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Purrfect Online — Cat Island</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b1622;
+      color: #f1f5f9;
+      overflow: hidden;
+      touch-action: none;
+    }
+    .font-display {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    /* Deep oceanic backdrop */
+    .ocean-bg {
+      background-color: #0d2b3e;
+      background-image:
+        radial-gradient(circle at 50% 50%, #14455d 0%, #0d2b3e 65%, #081c29 100%);
+    }
+    @keyframes wavePulse {
+      0%, 100% { transform: scale(1); opacity: 0.4; }
+      50% { transform: scale(1.012); opacity: 0.72; }
+    }
+    .ocean-wave {
+      animation: wavePulse 5.5s ease-in-out infinite;
+    }
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.92); }
+      15% { opacity: 1; transform: translate(-50%, -8px) scale(1); }
+      85% { opacity: 1; transform: translate(-50%, -22px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -32px) scale(0.96); }
+    }
+    .speech-bubble {
+      animation: floatUp 3.2s ease-out forwards;
+    }
+    @keyframes catBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    .cat-bob {
+      animation: catBob 1.9s ease-in-out infinite;
+    }
+    @keyframes popIn {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+      75% { transform: translate(-50%, -50%) scale(1.12); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+    .treat-pop {
+      animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    .thumbstick-base {
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .thumbstick-knob {
+      transition: transform 0.05s linear;
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .windmill-blades {
+      transform-origin: 0px 0px;
+      animation: spinSlow 9s linear infinite;
+    }
+    @keyframes boatBob {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50% { transform: translateY(-6px) rotate(1.5deg); }
+    }
+    .sailboat-bob {
+      animation: boatBob 4.2s ease-in-out infinite;
+    }
+    @keyframes beaconSweep {
+      0%, 100% { opacity: 0.25; }
+      50% { opacity: 0.65; }
+    }
+    .lighthouse-beam {
+      animation: beaconSweep 3.6s ease-in-out infinite;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col select-none">
+
+  <!-- Main Menu Overlay -->
+  <div id="main-menu" class="fixed inset-0 z-[100] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-slate-900/95 border border-slate-700/80 rounded-2xl shadow-2xl max-w-md w-full p-6 sm:p-8 text-center">
+      <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 font-display font-bold text-3xl shadow-lg">
+        P
+      </div>
+      <h1 class="font-display font-bold text-2xl sm:text-3xl text-slate-100 tracking-tight">Purrfect Online</h1>
+      <p class="text-xs sm:text-sm text-slate-400 mt-1 mb-5">Explore Cat Island, meet players, discover landmarks.</p>
+
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 mb-5 flex flex-col items-center">
+        <div id="menu-cat-preview" class="w-24 h-24 cat-bob"></div>
+        <input id="menu-name-input" type="text" maxlength="16" placeholder="Your cat's name" class="mt-2 w-full bg-slate-800 text-slate-100 text-center font-display font-semibold text-sm px-3 py-2 rounded-lg border border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+        <div id="menu-color-picker" class="grid grid-cols-6 gap-2 mt-3"></div>
+      </div>
+
+      <button id="play-btn" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-base py-3 rounded-xl shadow-lg transition active:scale-95">
+        Play on Cat Island
+      </button>
+      <p class="text-[11px] text-slate-500 mt-3">Use Thumbstick or WASD / Arrow Keys to explore</p>
+    </div>
+  </div>
+
+  <!-- Sleek Top Bar -->
+  <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-700/70 px-3 sm:px-5 py-2.5 flex items-center justify-between z-40 shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 font-bold text-base shadow-lg">
+        P
+      </div>
+      <div>
+        <h1 class="font-display font-bold text-base sm:text-lg leading-none text-slate-100 tracking-tight">Purrfect Online</h1>
+        <p class="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+          <span id="conn-dot" class="w-2 h-2 rounded-full bg-amber-400 inline-block animate-pulse"></span>
+          <span id="conn-text">Connecting...</span>
+          <span class="opacity-40">•</span>
+          <span id="online-count">0 online</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <div class="hidden sm:flex items-center gap-1.5 bg-slate-800/90 text-emerald-300 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700">
+        <span>🐟</span>
+        <span id="treats-eaten-badge">0</span>
+      </div>
+      <button id="toggle-chat-btn" class="lg:hidden bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-3 py-2 rounded-lg border border-slate-700 transition active:scale-95">
+        Chat
+      </button>
+      <button id="open-profile-btn" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-lg shadow transition active:scale-95 flex items-center gap-1.5">
+        <span>Customize</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace: World Viewport + Right Sidebar (Chat & Players) -->
+  <main class="relative flex-1 flex overflow-hidden">
+
+    <!-- Camera Viewport -->
+    <div id="viewport" class="ocean-bg relative flex-1 overflow-hidden">
+
+      <!-- Large Scrollable World (2400 x 1600) -->
+      <div id="world" class="absolute top-0 left-0 will-change-transform" style="width: 2400px; height: 1600px;">
+        <!-- Crisp Layered Island Terrain SVG -->
+        <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 2400 1600">
+          <defs>
+            <pattern id="sandGrain" width="24" height="24" patternUnits="userSpaceOnUse">
+              <circle cx="5" cy="6" r="1.1" fill="#c29552" opacity="0.24" />
+              <circle cx="18" cy="14" r="1.3" fill="#9c7238" opacity="0.2" />
+            </pattern>
+            <pattern id="grassBlades" width="36" height="36" patternUnits="userSpaceOnUse">
+              <path d="M8 18 l2 -5 l2 5" stroke="#2d6a4f" stroke-width="1.3" fill="none" opacity="0.28" stroke-linecap="round" />
+              <path d="M26 28 l2 -4 l2 4" stroke="#1b4332" stroke-width="1.2" fill="none" opacity="0.22" stroke-linecap="round" />
+            </pattern>
+            <filter id="landShadow" x="-10%" y="-10%" width="120%" height="120%">
+              <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#05131c" flood-opacity="0.45" />
+            </filter>
+          </defs>
+
+          <!-- Subtle Ocean Grid / Topographic Ripples -->
+          <path class="ocean-wave" style="transform-origin: 1200px 800px;"
+            d="M 1200 110 C 1700 90, 2140 240, 2220 650 C 2290 1010, 2060 1390, 1620 1470 C 1180 1550, 680 1530, 380 1360 C 120 1210, 70 810, 210 470 C 350 130, 740 130, 1200 110 Z"
+            fill="#1e6f8c" opacity="0.35" />
+          <path class="ocean-wave" style="transform-origin: 1200px 800px; animation-delay: 1.2s;"
+            d="M 1200 165 C 1660 145, 2060 285, 2140 660 C 2210 995, 1990 1335, 1580 1410 C 1170 1485, 720 1465, 440 1305 C 200 1168, 155 805, 285 495 C 415 185, 770 185, 1200 165 Z"
+            fill="none" stroke="#90e0ef" stroke-width="10" opacity="0.38" />
+
+          <!-- Outer Sandy Coastline -->
+          <g filter="url(#landShadow)">
+            <path
+              d="M 1200 205 C 1630 188, 2005 320, 2080 675 C 2145 985, 1940 1295, 1560 1365 C 1180 1435, 755 1418, 495 1270 C 270 1142, 228 805, 348 518 C 468 231, 795 222, 1200 205 Z"
+              fill="#d9bc82" stroke="#b59457" stroke-width="6" />
+            <path
+              d="M 1200 205 C 1630 188, 2005 320, 2080 675 C 2145 985, 1940 1295, 1560 1365 C 1180 1435, 755 1418, 495 1270 C 270 1142, 228 805, 348 518 C 468 231, 795 222, 1200 205 Z"
+              fill="url(#sandGrain)" />
+          </g>
+
+          <!-- Main Emerald Meadow Plateau -->
+          <path
+            d="M 1200 285 C 1575 270, 1900 390, 1965 695 C 2022 965, 1840 1225, 1505 1285 C 1170 1345, 795 1330, 565 1200 C 370 1090, 335 795, 440 545 C 545 295, 845 300, 1200 285 Z"
+            fill="#40916c" stroke="#2d6a4f" stroke-width="6" />
+          <path
+            d="M 1200 285 C 1575 270, 1900 390, 1965 695 C 2022 965, 1840 1225, 1505 1285 C 1170 1345, 795 1330, 565 1200 C 370 1090, 335 795, 440 545 C 545 295, 845 300, 1200 285 Z"
+            fill="url(#grassBlades)" />
+
+          <!-- Biomes: Snow Cap (North), Sakura Grove (West), Desert Dunes (East) -->
+          <path d="M 940 310 C 1090 265, 1340 268, 1480 340 C 1420 435, 1310 460, 1185 450 C 1055 440, 965 405, 940 310 Z"
+            fill="#e2e8f0" stroke="#94a3b8" stroke-width="4" opacity="0.92" />
+          <path d="M 480 510 C 600 410, 770 435, 830 580 C 860 660, 790 770, 640 770 C 500 770, 420 630, 480 510 Z"
+            fill="#f472b6" stroke="#db2777" stroke-width="4" opacity="0.28" />
+          <path d="M 1640 940 C 1790 890, 1925 990, 1885 1135 C 1840 1265, 1650 1295, 1545 1190 C 1470 1110, 1510 985, 1640 940 Z"
+            fill="#e9c46a" stroke="#c89f3c" stroke-width="4" opacity="0.88" />
+          <!-- Desert Cacti -->
+          <g fill="#2a9d8f" stroke="#1b6b61" stroke-width="2.5">
+            <g transform="translate(1740, 1080)"><rect x="-6" y="-28" width="12" height="36" rx="6"/><path d="M -6 -10 Q -18 -10 -18 -20" fill="none" stroke-width="6" stroke-linecap="round"/><path d="M 6 -14 Q 18 -14 18 -24" fill="none" stroke-width="6" stroke-linecap="round"/></g>
+            <g transform="translate(1620, 1140)"><rect x="-5" y="-22" width="10" height="28" rx="5"/><path d="M 5 -10 Q 15 -10 15 -18" fill="none" stroke-width="5" stroke-linecap="round"/></g>
+          </g>
+          <!-- Sakura Trees (West Blossom Grove) -->
+          <g>
+            <g transform="translate(650, 560)"><ellipse cx="0" cy="40" rx="34" ry="14" fill="#831843" opacity="0.22"/><rect x="-7" y="4" width="14" height="36" rx="5" fill="#6f4518"/><circle cx="0" cy="-16" r="34" fill="#f472b6"/><circle cx="-16" cy="2" r="22" fill="#f9a8d4"/><circle cx="18" cy="4" r="20" fill="#ec4899"/></g>
+            <g transform="translate(740, 650)"><ellipse cx="0" cy="36" rx="30" ry="12" fill="#831843" opacity="0.22"/><rect x="-6" y="4" width="12" height="32" rx="4" fill="#6f4518"/><circle cx="0" cy="-12" r="28" fill="#f9a8d4"/><circle cx="14" cy="4" r="18" fill="#f472b6"/></g>
+          </g>
+          <!-- Ice Crystals (North Snow Cap) -->
+          <g fill="#7dd3fc" stroke="#0284c7" stroke-width="2" opacity="0.9">
+            <polygon points="1080,360 1094,325 1108,360" />
+            <polygon points="1310,375 1326,332 1342,375" />
+          </g>
+
+          <!-- Higher Highland Plateau (Center-North) -->
+          <path
+            d="M 1210 420 C 1490 410, 1730 490, 1765 710 C 1800 925, 1620 1095, 1365 1130 C 1110 1165, 860 1140, 710 1035 C 565 935, 550 725, 650 565 C 750 405, 950 430, 1210 420 Z"
+            fill="#52b788" stroke="#3b8c66" stroke-width="4" opacity="0.92" />
+
+          <!-- Dirt Trails Connecting Landmarks -->
+          <path d="M 1200 1350 Q 1185 1120 1225 940 Q 1265 760 1190 590" stroke="#c8a974" stroke-width="52" stroke-linecap="round" fill="none" opacity="0.82" />
+          <path d="M 1200 1350 Q 1185 1120 1225 940 Q 1265 760 1190 590" stroke="#dec392" stroke-width="34" stroke-linecap="round" fill="none" />
+          <path d="M 650 860 Q 930 820 1215 900 Q 1520 980 1790 830" stroke="#c8a974" stroke-width="36" stroke-linecap="round" fill="none" opacity="0.7" />
+
+          <!-- Lagoon Pond (West) -->
+          <g transform="translate(760, 960)">
+            <ellipse cx="0" cy="0" rx="150" ry="88" fill="#1d8db5" stroke="#9be2f5" stroke-width="10" />
+            <ellipse cx="-18" cy="-12" rx="95" ry="44" fill="#3ab4db" opacity="0.5" />
+            <circle cx="62" cy="18" r="20" fill="#2d6a4f" stroke="#1b4332" stroke-width="3" />
+            <circle cx="-48" cy="24" r="14" fill="#2d6a4f" stroke="#1b4332" stroke-width="2.5" />
+          </g>
+
+          <!-- North Overlook Plaza (Stone Circle) -->
+          <g transform="translate(1190, 580)">
+            <circle cx="0" cy="0" r="88" fill="#94a3b8" stroke="#64748b" stroke-width="6" opacity="0.9" />
+            <circle cx="0" cy="0" r="64" fill="#cbd5e1" opacity="0.6" />
+            <circle cx="0" cy="0" r="16" fill="#475569" />
+          </g>
+
+          <!-- East Campfire / Hangout Clearing -->
+          <g transform="translate(1690, 840)">
+            <circle cx="0" cy="0" r="76" fill="#b59457" opacity="0.45" />
+            <circle cx="0" cy="0" r="22" fill="#475569" stroke="#1e293b" stroke-width="4" />
+            <circle cx="0" cy="0" r="11" fill="#f97316" />
+            <circle cx="0" cy="-2" r="6" fill="#fde047" />
+          </g>
+
+          <!-- Wooden Pier (South Beach) -->
+          <g transform="translate(1125, 1345)">
+            <rect x="0" y="0" width="150" height="190" rx="8" fill="#8c5a32" stroke="#523218" stroke-width="5" />
+            <line x1="0" y1="38" x2="150" y2="38" stroke="#523218" stroke-width="4" />
+            <line x1="0" y1="76" x2="150" y2="76" stroke="#523218" stroke-width="4" />
+            <line x1="0" y1="114" x2="150" y2="114" stroke="#523218" stroke-width="4" />
+            <line x1="0" y1="152" x2="150" y2="152" stroke="#523218" stroke-width="4" />
+            <circle cx="16" cy="172" r="11" fill="#3a210d" />
+            <circle cx="134" cy="172" r="11" fill="#3a210d" />
+          </g>
+
+          <!-- Floating Sailboat near the Pier -->
+          <g transform="translate(1380, 1465)" class="sailboat-bob">
+            <path d="M -36 10 Q 0 28 36 10 L 28 -4 L -28 -4 Z" fill="#8c5a32" stroke="#523218" stroke-width="3" />
+            <line x1="0" y1="-4" x2="0" y2="-66" stroke="#523218" stroke-width="4" />
+            <path d="M 2 -62 L 36 -10 L 2 -10 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
+            <path d="M -2 -52 L -26 -14 L -2 -14 Z" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="2" />
+          </g>
+
+          <!-- Lighthouse (West Coast Cliff) -->
+          <g transform="translate(460, 740)">
+            <ellipse cx="0" cy="48" rx="46" ry="18" fill="#1b4332" opacity="0.35" />
+            <polygon points="-24,48 24,48 16,-36 -16,-36" fill="#f8fafc" stroke="#94a3b8" stroke-width="3" />
+            <polygon points="-21,20 21,20 19,2 -19,2" fill="#e11d48" />
+            <polygon points="-18,-12 18,-12 17,-26 -17,-26" fill="#e11d48" />
+            <rect x="-18" y="-44" width="36" height="10" rx="3" fill="#334155" />
+            <rect x="-12" y="-62" width="24" height="18" rx="2" fill="#fde047" stroke="#f59e0b" stroke-width="2" />
+            <polygon points="-16,-62 16,-62 0,-78" fill="#e11d48" stroke="#9f1239" stroke-width="2" />
+            <polygon class="lighthouse-beam" points="12,-53 140,-95 140,-15" fill="#fef08a" opacity="0.3" />
+          </g>
+
+          <!-- Windmill (North-East Ridge) -->
+          <g transform="translate(1580, 560)">
+            <ellipse cx="0" cy="46" rx="42" ry="16" fill="#1b4332" opacity="0.3" />
+            <polygon points="-22,46 22,46 14,-24 -14,-24" fill="#d6c5a3" stroke="#8a7450" stroke-width="3" />
+            <path d="M -16,-24 Q 0,-46 16,-24 Z" fill="#6f4518" stroke="#3a210d" stroke-width="2" />
+            <g transform="translate(0, -16)">
+              <g class="windmill-blades">
+                <rect x="-4" y="-58" width="8" height="58" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" />
+                <rect x="-4" y="0" width="8" height="58" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" />
+                <rect x="-58" y="-4" width="58" height="8" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" />
+                <rect x="0" y="-4" width="58" height="8" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" />
+                <circle cx="0" cy="0" r="6" fill="#523218" />
+              </g>
+            </g>
+          </g>
+
+          <!-- Campsite Tents (East Clearing) -->
+          <g transform="translate(1785, 815)">
+            <polygon points="-28,18 28,18 0,-24" fill="#0ea5e9" stroke="#0369a1" stroke-width="3" />
+            <polygon points="-6,18 6,18 0,-4" fill="#0f172a" />
+          </g>
+          <g transform="translate(1725, 920)">
+            <polygon points="-22,15 22,15 0,-18" fill="#f97316" stroke="#c2410c" stroke-width="3" />
+            <polygon points="-5,15 5,15 0,-2" fill="#0f172a" />
+          </g>
+
+          <!-- Center Crossroads Signpost -->
+          <g transform="translate(1225, 910)">
+            <rect x="-4" y="-34" width="8" height="44" rx="2" fill="#6f4518" />
+            <polygon points="-26,-28 24,-28 30,-21 24,-14 -26,-14" fill="#d9bc82" stroke="#6f4518" stroke-width="2" />
+            <polygon points="26,-10 -24,-10 -30,-3 -24,4 26,4" fill="#c8a974" stroke="#6f4518" stroke-width="2" />
+          </g>
+
+          <!-- Pine & Canopy Trees Scattered Across Island -->
+          <g id="trees-layer">
+            <g transform="translate(560, 620)"><ellipse cx="0" cy="48" rx="44" ry="18" fill="#1b4332" opacity="0.3"/><rect x="-9" y="8" width="18" height="42" rx="6" fill="#6f4518"/><circle cx="0" cy="-16" r="44" fill="#2d6a4f"/><circle cx="-22" cy="4" r="28" fill="#40916c"/><circle cx="24" cy="6" r="26" fill="#1b4332"/></g>
+            <g transform="translate(910, 420)"><ellipse cx="0" cy="44" rx="40" ry="16" fill="#1b4332" opacity="0.3"/><rect x="-8" y="6" width="16" height="38" rx="5" fill="#6f4518"/><circle cx="0" cy="-14" r="40" fill="#2d6a4f"/><circle cx="-18" cy="4" r="24" fill="#40916c"/><circle cx="20" cy="4" r="24" fill="#1b4332"/></g>
+            <g transform="translate(1520, 450)"><ellipse cx="0" cy="48" rx="46" ry="18" fill="#1b4332" opacity="0.3"/><rect x="-9" y="8" width="18" height="42" rx="6" fill="#6f4518"/><circle cx="0" cy="-16" r="46" fill="#2d6a4f"/><circle cx="-22" cy="6" r="28" fill="#40916c"/><circle cx="24" cy="4" r="28" fill="#1b4332"/></g>
+            <g transform="translate(1840, 640)"><ellipse cx="0" cy="40" rx="38" ry="15" fill="#1b4332" opacity="0.3"/><rect x="-7" y="6" width="14" height="36" rx="5" fill="#6f4518"/><circle cx="0" cy="-12" r="38" fill="#2d6a4f"/><circle cx="-16" cy="4" r="22" fill="#40916c"/></g>
+            <g transform="translate(1610, 1140)"><ellipse cx="0" cy="46" rx="42" ry="17" fill="#1b4332" opacity="0.3"/><rect x="-8" y="8" width="16" height="40" rx="5" fill="#6f4518"/><circle cx="0" cy="-14" r="42" fill="#2d6a4f"/><circle cx="20" cy="4" r="26" fill="#1b4332"/></g>
+            <g transform="translate(790, 1180)"><ellipse cx="0" cy="42" rx="38" ry="15" fill="#1b4332" opacity="0.3"/><rect x="-8" y="6" width="16" height="36" rx="5" fill="#6f4518"/><circle cx="0" cy="-12" r="38" fill="#2d6a4f"/><circle cx="-18" cy="4" r="24" fill="#40916c"/></g>
+          </g>
+
+          <!-- Rocks -->
+          <g fill="#64748b" stroke="#475569" stroke-width="3">
+            <ellipse cx="1420" cy="720" rx="30" ry="18" />
+            <ellipse cx="1455" cy="730" rx="18" ry="11" fill="#94a3b8" />
+            <ellipse cx="990" cy="1090" rx="26" ry="16" />
+            <ellipse cx="520" cy="960" rx="28" ry="17" fill="#94a3b8" />
+          </g>
+        </svg>
+
+        <!-- Entities -->
+        <div id="treats-layer" class="absolute inset-0 pointer-events-none z-10"></div>
+        <div id="cats-layer" class="absolute inset-0 pointer-events-none z-20"></div>
+      </div>
+
+      <!-- Live Minimap (Top Left of Viewport) -->
+      <div class="absolute top-3 left-3 z-30 bg-slate-900/80 backdrop-blur-md border border-slate-700/80 rounded-xl p-1.5 shadow-xl">
+        <div class="flex items-center justify-between px-1 pb-1">
+          <span class="text-[10px] font-display font-semibold uppercase tracking-wider text-slate-300">Map</span>
+          <span id="coords-badge" class="text-[9px] font-mono text-slate-400">1200, 800</span>
+        </div>
+        <canvas id="minimap" width="150" height="100" class="rounded-lg bg-slate-950/70 block"></canvas>
+      </div>
+
+      <!-- Landmark Discovery Banner -->
+      <div id="zone-banner" class="absolute top-3 left-1/2 -translate-x-1/2 z-30 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 px-3.5 py-1.5 rounded-full text-xs font-display font-semibold text-emerald-300 shadow-lg transition-all duration-300 opacity-0 pointer-events-none">
+        Island Center
+      </div>
+
+      <!-- Action Dock (Bottom Right of Viewport) -->
+      <div class="absolute bottom-4 right-4 z-30 flex items-center gap-2">
+        <button id="interact-btn" class="hidden bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-lg transition active:scale-95">
+          Interact (E)
+        </button>
+        <button id="drop-treat-btn" class="bg-slate-900/85 hover:bg-slate-800 backdrop-blur text-emerald-300 border border-slate-700 font-display font-semibold text-xs px-3.5 py-2.5 rounded-xl shadow-lg transition active:scale-95 flex items-center gap-1.5">
+          <span>🐟</span> Drop Treat
+        </button>
+        <button id="nap-btn" class="bg-slate-900/85 hover:bg-slate-800 backdrop-blur text-indigo-300 border border-slate-700 font-display font-semibold text-xs px-3.5 py-2.5 rounded-xl shadow-lg transition active:scale-95">
+          Nap
+        </button>
+      </div>
+
+      <!-- Roblox-Style Virtual Thumbstick (Bottom Left) -->
+      <div id="thumbstick-zone" class="thumbstick-base absolute bottom-4 left-4 sm:bottom-6 sm:left-6 w-28 h-28 sm:w-32 sm:h-32 z-30 flex items-center justify-center">
+        <div id="thumbstick-base" class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-slate-950/40 border-2 border-slate-200/35 backdrop-blur-sm shadow-2xl flex items-center justify-center">
+          <span class="absolute top-1.5 text-slate-200/40 text-[10px] font-bold pointer-events-none">▲</span>
+          <span class="absolute bottom-1.5 text-slate-200/40 text-[10px] font-bold pointer-events-none">▼</span>
+          <span class="absolute left-2 text-slate-200/40 text-[10px] font-bold pointer-events-none">◀</span>
+          <span class="absolute right-2 text-slate-200/40 text-[10px] font-bold pointer-events-none">▶</span>
+          <div id="thumbstick-knob" class="thumbstick-knob w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-slate-100/85 border-2 border-white shadow-md pointer-events-none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel: Live Chat & Online Players -->
+    <aside id="side-panel" class="hidden lg:flex fixed lg:static inset-y-0 right-0 w-72 sm:w-80 bg-slate-900/95 lg:bg-slate-900 border-l border-slate-700/80 flex-col z-50 shrink-0 shadow-2xl lg:shadow-none">
+      <!-- Tabs -->
+      <div class="flex border-b border-slate-800">
+        <button id="tab-chat" class="flex-1 py-2.5 text-xs font-display font-semibold text-emerald-400 border-b-2 border-emerald-400">Chat</button>
+        <button id="tab-players" class="flex-1 py-2.5 text-xs font-display font-semibold text-slate-400 hover:text-slate-200">Players</button>
+        <button id="close-panel-btn" class="lg:hidden px-3 text-slate-400 hover:text-white text-lg">&times;</button>
+      </div>
+
+      <!-- Chat Feed -->
+      <div id="chat-view" class="flex-1 flex flex-col min-h-0">
+        <div id="chat-messages" class="flex-1 overflow-y-auto p-3 space-y-2 text-xs">
+          <p class="text-slate-500 text-center py-4">Welcome to Cat Island. Say hello!</p>
+        </div>
+        <form id="chat-form" class="p-2.5 border-t border-slate-800 flex gap-2 bg-slate-950/60">
+          <input id="chat-input" type="text" maxlength="120" autocomplete="off" placeholder="Send a message..." class="flex-1 bg-slate-800 text-slate-100 placeholder-slate-500 text-xs px-3 py-2 rounded-lg border border-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-400" />
+          <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs px-3 py-2 rounded-lg transition active:scale-95">Send</button>
+        </form>
+      </div>
+
+      <!-- Players List -->
+      <div id="players-view" class="hidden flex-1 overflow-y-auto p-3 space-y-2"></div>
+    </aside>
+  </main>
+
+  <!-- Customize Name & Color Modal -->
+  <div id="profile-modal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-700">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-display font-bold text-lg text-slate-100">Customize Cat</h2>
+        <button id="close-profile-btn" class="text-slate-400 hover:text-white text-xl font-bold px-2">&times;</button>
+      </div>
+
+      <div class="bg-slate-950/70 rounded-xl p-4 flex flex-col items-center justify-center mb-4 border border-slate-800">
+        <div id="cat-preview" class="w-24 h-24 cat-bob"></div>
+        <p id="preview-name" class="font-display font-semibold text-slate-200 mt-1 text-sm">Whiskers</p>
+      </div>
+
+      <label class="block text-xs font-medium text-slate-400 mb-1.5">Name</label>
+      <input id="cat-name-input" type="text" maxlength="16" placeholder="Enter cat name" class="w-full bg-slate-800 text-slate-100 px-3.5 py-2.5 rounded-lg border border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-400 text-sm mb-4" />
+
+      <label class="block text-xs font-medium text-slate-400 mb-2">Fur Color</label>
+      <div id="color-picker" class="grid grid-cols-6 gap-2 mb-5"></div>
+
+      <button id="save-profile-btn" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold py-2.5 rounded-xl shadow transition active:scale-95">
+        Save Changes
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 bg-slate-800 border border-slate-600 text-slate-100 text-xs font-medium px-4 py-2 rounded-lg shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+    Message
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, deleteDoc, addDoc,
+      collection, onSnapshot, updateDoc, increment
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const WORLD_W = 2400;
+    const WORLD_H = 1600;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'purrfect-online-island';
+    const firebaseConfig = {
+      apiKey: "AIzaSyAcnKQlSSH3VmJZd7cId_vTZTKO9DaUgJ0",
+      authDomain: "purrfectonline-cb23c.firebaseapp.com",
+      databaseURL: "https://purrfectonline-cb23c-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "purrfectonline-cb23c",
+      storageBucket: "purrfectonline-cb23c.firebasestorage.app",
+      messagingSenderId: "186361096525",
+      appId: "1:186361096525:web:066bcaacc45dc6bae66f04",
+      measurementId: "G-QG7RFWLB66"
+    };
+
+    const FUR_COLORS = [
+      { name: "Amber", body: "#e07a3d", dark: "#9c4a1a", inner: "#f5cba7" },
+      { name: "Obsidian", body: "#334155", dark: "#0f172a", inner: "#64748b" },
+      { name: "Frost", body: "#e2e8f0", dark: "#94a3b8", inner: "#cbd5e1" },
+      { name: "Sand", body: "#d6b87c", dark: "#9c7c41", inner: "#efe0bf" },
+      { name: "Slate Blue", body: "#4f7ca6", dark: "#2c4c6b", inner: "#9ec2e0" },
+      { name: "Moss", body: "#528c6b", dark: "#2f5741", inner: "#9ec9b0" }
+    ];
+
+    const TREAT_EMOJIS = ["🐟", "🍤", "🥛", "🍗"];
+
+    let app, auth, db, currentUser = null;
+    let isOnline = false;
+    const localPlayerId = 'local-cat';
+
+    let myCat = {
+      name: "Whiskers",
+      colorIndex: 0,
+      x: 1200,
+      y: 880,
+      facing: 1,
+      sleeping: false,
+      lastMessage: "",
+      lastMessageAt: 0,
+      treatsEaten: 0
+    };
+
+    let allCats = {};
+    let activeTreats = {};
+    let chatMessages = [];
+    let selectedColorIndex = 0;
+    const catElements = new Map();
+    let lastPlayersKey = '';
+
+    // DOM Refs
+    const viewportEl = document.getElementById('viewport');
+    const worldEl = document.getElementById('world');
+    const catsLayer = document.getElementById('cats-layer');
+    const treatsLayer = document.getElementById('treats-layer');
+    const minimapCanvas = document.getElementById('minimap');
+    const minimapCtx = minimapCanvas.getContext('2d');
+    const coordsBadge = document.getElementById('coords-badge');
+    const onlineCountEl = document.getElementById('online-count');
+    const connDot = document.getElementById('conn-dot');
+    const connText = document.getElementById('conn-text');
+    const treatsEatenBadge = document.getElementById('treats-eaten-badge');
+    const sidePanel = document.getElementById('side-panel');
+    const chatMessagesEl = document.getElementById('chat-messages');
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+    const playersView = document.getElementById('players-view');
+    const profileModal = document.getElementById('profile-modal');
+    const catNameInput = document.getElementById('cat-name-input');
+    const colorPickerEl = document.getElementById('color-picker');
+    const catPreviewEl = document.getElementById('cat-preview');
+    const previewNameEl = document.getElementById('preview-name');
+    const toastEl = document.getElementById('toast');
+    const mainMenu = document.getElementById('main-menu');
+    const menuCatPreview = document.getElementById('menu-cat-preview');
+    const menuNameInput = document.getElementById('menu-name-input');
+    const menuColorPicker = document.getElementById('menu-color-picker');
+    const playBtn = document.getElementById('play-btn');
+    const zoneBanner = document.getElementById('zone-banner');
+    const interactBtn = document.getElementById('interact-btn');
+
+    const LANDMARKS = [
+      { name: "Frosty Snow Cap", x: 1200, y: 360, r: 150 },
+      { name: "Sakura Blossom Grove", x: 670, y: 610, r: 165 },
+      { name: "Sunlit Desert Dunes", x: 1700, y: 1100, r: 175 },
+      { name: "West Coast Lighthouse", x: 460, y: 740, r: 170 },
+      { name: "Lagoon Pond", x: 760, y: 960, r: 170 },
+      { name: "North Stone Plaza", x: 1190, y: 580, r: 150 },
+      { name: "Hilltop Windmill", x: 1580, y: 560, r: 160 },
+      { name: "East Campfire", x: 1690, y: 840, r: 150 },
+      { name: "South Pier & Sailboat", x: 1200, y: 1350, r: 160 },
+      { name: "Crossroads", x: 1225, y: 910, r: 110 }
+    ];
+
+    const INTERACTABLES = [
+      { id: 'campfire', x: 1690, y: 840, r: 120, label: 'Warm Up 🔥', msg: 'Cozy by the campfire! 🔥' },
+      { id: 'plaza', x: 1190, y: 580, r: 120, label: 'Ring Bell 🔔', msg: 'Ding ding! Hello island! 🔔' },
+      { id: 'pier', x: 1200, y: 1350, r: 130, label: 'Go Fishing 🎣', action: 'fish' },
+      { id: 'lighthouse', x: 460, y: 740, r: 130, label: 'Sound Horn 📣', msg: 'BWWOOOMP! 🚢' },
+      { id: 'windmill', x: 1580, y: 560, r: 130, label: 'Catch Breeze 💨', action: 'boost' },
+      { id: 'sakura', x: 670, y: 610, r: 130, label: 'Shake Petals 🌸', msg: '🌸 So peaceful here 🌸' }
+    ];
+    let nearestInteractable = null;
+    let speedBoostUntil = 0;
+    let currentZoneName = '';
+
+    function checkLandmark() {
+      let found = '';
+      for (const z of LANDMARKS) {
+        if (Math.hypot(myCat.x - z.x, myCat.y - z.y) < z.r) {
+          found = z.name;
+          break;
+        }
+      }
+      if (found && found !== currentZoneName) {
+        currentZoneName = found;
+        zoneBanner.textContent = found;
+        zoneBanner.classList.remove('opacity-0');
+        zoneBanner.classList.add('opacity-100');
+      } else if (!found && currentZoneName) {
+        currentZoneName = '';
+        zoneBanner.classList.remove('opacity-100');
+        zoneBanner.classList.add('opacity-0');
+      }
+
+      nearestInteractable = INTERACTABLES.find((obj) => Math.hypot(myCat.x - obj.x, myCat.y - obj.y) < obj.r) || null;
+      if (nearestInteractable) {
+        interactBtn.textContent = `${nearestInteractable.label} (E)`;
+        interactBtn.classList.remove('hidden');
+      } else {
+        interactBtn.classList.add('hidden');
+      }
+    }
+
+    async function triggerInteract() {
+      if (!nearestInteractable) return;
+      const obj = nearestInteractable;
+      if (obj.action === 'fish') {
+        const tx = myCat.x + (Math.random() - 0.5) * 90;
+        const ty = myCat.y + (Math.random() - 0.5) * 60;
+        if (!isOnline || !currentUser || !db) {
+          activeTreats['local-' + Date.now()] = { x: tx, y: ty, emoji: '🐟', createdAt: Date.now() };
+          renderTreats();
+        } else {
+          try {
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'treats'), {
+              x: tx, y: ty, emoji: '🐟', droppedBy: currentUser.uid, createdAt: Date.now()
+            });
+          } catch (e) {}
+        }
+        myCat.lastMessage = 'Caught a fresh fish! 🐟';
+      } else if (obj.action === 'boost') {
+        speedBoostUntil = Date.now() + 6000;
+        myCat.lastMessage = 'Zoomies activated! 💨';
+        showToast('Wind speed boost for 6s!');
+      } else {
+        myCat.lastMessage = obj.msg;
+      }
+      myCat.lastMessageAt = Date.now();
+      const activeId = currentUser ? currentUser.uid : localPlayerId;
+      allCats[activeId] = { ...myCat, updatedAt: Date.now() };
+      renderCats();
+      if (isOnline) syncMyCat();
+    }
+    interactBtn.addEventListener('click', triggerInteract);
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove('opacity-0');
+      toastEl.classList.add('opacity-100');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        toastEl.classList.remove('opacity-100');
+        toastEl.classList.add('opacity-0');
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function renderMenu() {
+      menuNameInput.value = myCat.name;
+      menuColorPicker.innerHTML = '';
+      FUR_COLORS.forEach((c, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = c.name;
+        btn.className = `w-8 h-8 rounded-full border-2 transition ${idx === myCat.colorIndex ? 'border-emerald-400 scale-110 ring-2 ring-emerald-400/40' : 'border-slate-700'}`;
+        btn.style.backgroundColor = c.body;
+        btn.addEventListener('click', () => {
+          myCat.colorIndex = idx;
+          renderMenu();
+        });
+        menuColorPicker.appendChild(btn);
+      });
+      menuCatPreview.innerHTML = createCatSVG(myCat.colorIndex, false);
+    }
+
+    playBtn.addEventListener('click', () => {
+      myCat.name = menuNameInput.value.trim().slice(0, 16) || 'Whiskers';
+      mainMenu.classList.add('hidden');
+      const activeId = currentUser ? currentUser.uid : localPlayerId;
+      allCats[activeId] = { ...myCat, updatedAt: Date.now() };
+      renderCats();
+      if (isOnline) syncMyCat();
+    });
+
+    function createCatSVG(colorIndex = 0, sleeping = false) {
+      const palette = FUR_COLORS[colorIndex] || FUR_COLORS[0];
+      return `
+        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+          <ellipse cx="50" cy="70" rx="22" ry="18" fill="${palette.body}" stroke="${palette.dark}" stroke-width="2.5" />
+          <path d="M 70 74 Q 88 64 82 48" stroke="${palette.dark}" stroke-width="9" stroke-linecap="round" fill="none" />
+          <path d="M 70 74 Q 88 64 82 48" stroke="${palette.body}" stroke-width="5" stroke-linecap="round" fill="none" />
+          <ellipse cx="40" cy="84" rx="7" ry="5" fill="${palette.body}" stroke="${palette.dark}" stroke-width="2" />
+          <ellipse cx="60" cy="84" rx="7" ry="5" fill="${palette.body}" stroke="${palette.dark}" stroke-width="2" />
+          <polygon points="28,38 24,14 44,28" fill="${palette.body}" stroke="${palette.dark}" stroke-width="2.5" stroke-linejoin="round" />
+          <polygon points="30,35 28,20 40,29" fill="${palette.inner}" />
+          <polygon points="72,38 76,14 56,28" fill="${palette.body}" stroke="${palette.dark}" stroke-width="2.5" stroke-linejoin="round" />
+          <polygon points="70,35 72,20 60,29" fill="${palette.inner}" />
+          <ellipse cx="50" cy="42" rx="24" ry="20" fill="${palette.body}" stroke="${palette.dark}" stroke-width="2.5" />
+          ${sleeping ? `
+            <path d="M 36 42 Q 41 46 46 42" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round" fill="none" />
+            <path d="M 54 42 Q 59 46 64 42" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round" fill="none" />
+            <text x="72" y="24" font-size="14" fill="#93c5fd" font-weight="bold">z</text>
+          ` : `
+            <circle cx="41" cy="41" r="4.5" fill="#0f172a" />
+            <circle cx="39.5" cy="39.5" r="1.5" fill="#fff" />
+            <circle cx="59" cy="41" r="4.5" fill="#0f172a" />
+            <circle cx="57.5" cy="39.5" r="1.5" fill="#fff" />
+          `}
+          <polygon points="47.5,46 52.5,46 50,49.5" fill="#f472b6" />
+          <path d="M 50 49.5 Q 46.5 53 44 50.5 M 50 49.5 Q 53.5 53 56 50.5" stroke="#0f172a" stroke-width="2" stroke-linecap="round" fill="none" />
+        </svg>
+      `;
+    }
+
+    function updateCamera() {
+      const vw = viewportEl.clientWidth;
+      const vh = viewportEl.clientHeight;
+      let camX = myCat.x - vw / 2;
+      let camY = myCat.y - vh / 2;
+      camX = Math.max(0, Math.min(WORLD_W - vw, camX));
+      camY = Math.max(0, Math.min(WORLD_H - vh, camY));
+      worldEl.style.transform = `translate3d(${-camX}px, ${-camY}px, 0)`;
+      coordsBadge.textContent = `${Math.round(myCat.x)}, ${Math.round(myCat.y)}`;
+    }
+
+    function renderMinimap() {
+      const w = minimapCanvas.width;
+      const h = minimapCanvas.height;
+      const sx = w / WORLD_W;
+      const sy = h / WORLD_H;
+
+      minimapCtx.clearRect(0, 0, w, h);
+      minimapCtx.fillStyle = '#0d2b3e';
+      minimapCtx.fillRect(0, 0, w, h);
+
+      // Island silhouette
+      minimapCtx.fillStyle = '#d9bc82';
+      minimapCtx.beginPath();
+      minimapCtx.ellipse(w / 2, h / 2, w * 0.39, h * 0.37, 0, 0, Math.PI * 2);
+      minimapCtx.fill();
+
+      minimapCtx.fillStyle = '#40916c';
+      minimapCtx.beginPath();
+      minimapCtx.ellipse(w / 2, h / 2, w * 0.34, h * 0.32, 0, 0, Math.PI * 2);
+      minimapCtx.fill();
+
+      // Pond dot
+      minimapCtx.fillStyle = '#3ab4db';
+      minimapCtx.beginPath();
+      minimapCtx.ellipse(760 * sx, 960 * sy, 10, 6, 0, 0, Math.PI * 2);
+      minimapCtx.fill();
+
+      // Players on map
+      const myId = currentUser ? currentUser.uid : localPlayerId;
+      Object.entries(allCats).forEach(([uid, cat]) => {
+        const isMe = uid === myId;
+        minimapCtx.fillStyle = isMe ? '#34d399' : '#f8fafc';
+        minimapCtx.beginPath();
+        minimapCtx.arc((cat.x ?? 1200) * sx, (cat.y ?? 800) * sy, isMe ? 3.5 : 2.5, 0, Math.PI * 2);
+        minimapCtx.fill();
+      });
+    }
+
+    function renderTreats() {
+      treatsLayer.innerHTML = '';
+      const now = Date.now();
+      Object.entries(activeTreats).forEach(([, treat]) => {
+        if (now - (treat.createdAt || now) > 60000) return;
+        const el = document.createElement('div');
+        el.className = 'treat-pop absolute text-2xl select-none drop-shadow';
+        el.style.left = `${treat.x}px`;
+        el.style.top = `${treat.y}px`;
+        el.textContent = treat.emoji || '🐟';
+        treatsLayer.appendChild(el);
+      });
+    }
+
+    function renderCats() {
+      const now = Date.now();
+      const activeEntries = Object.entries(allCats).filter(([, cat]) => now - (cat.updatedAt || now) < 120000);
+      const activeIds = new Set(activeEntries.map(([uid]) => uid));
+      onlineCountEl.textContent = `${activeEntries.length} online`;
+
+      for (const [uid, el] of catElements.entries()) {
+        if (!activeIds.has(uid)) {
+          el.remove();
+          catElements.delete(uid);
+        }
+      }
+
+      const myId = currentUser ? currentUser.uid : localPlayerId;
+
+      activeEntries.forEach(([uid, cat]) => {
+        const isMe = uid === myId;
+        const showBubble = cat.lastMessage && now - (cat.lastMessageAt || 0) < 3500;
+        const svgKey = `${cat.colorIndex ?? 0}-${!!cat.sleeping}`;
+        const labelText = cat.name || 'Kitty';
+
+        let wrapper = catElements.get(uid);
+        if (!wrapper) {
+          wrapper = document.createElement('div');
+          wrapper.className = 'absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center';
+          wrapper.style.zIndex = isMe ? '25' : '20';
+
+          const body = document.createElement('div');
+          body.className = 'cat-body w-16 h-16';
+          wrapper.appendChild(body);
+
+          const tag = document.createElement('div');
+          tag.className = `cat-tag mt-0.5 px-2 py-0.5 rounded-md text-[11px] font-medium shadow whitespace-nowrap ${
+            isMe ? 'bg-emerald-500 text-slate-950 font-semibold' : 'bg-slate-900/85 text-slate-100 border border-slate-700'
+          }`;
+          wrapper.appendChild(tag);
+
+          catsLayer.appendChild(wrapper);
+          catElements.set(uid, wrapper);
+        }
+
+        wrapper.style.left = `${cat.x ?? 1200}px`;
+        wrapper.style.top = `${cat.y ?? 800}px`;
+
+        const catBody = wrapper.querySelector('.cat-body');
+        if (catBody.dataset.svgKey !== svgKey) {
+          catBody.dataset.svgKey = svgKey;
+          catBody.innerHTML = createCatSVG(cat.colorIndex ?? 0, !!cat.sleeping);
+        }
+        catBody.className = `cat-body w-16 h-16 ${cat.sleeping ? '' : 'cat-bob'}`;
+        catBody.style.transform = `scaleX(${cat.facing === -1 ? -1 : 1})`;
+
+        const tag = wrapper.querySelector('.cat-tag');
+        if (tag.textContent !== labelText) tag.textContent = labelText;
+
+        let bubble = wrapper.querySelector('.speech-bubble');
+        if (showBubble) {
+          const msgKey = `${cat.lastMessageAt}`;
+          if (!bubble || bubble.dataset.msgKey !== msgKey) {
+            if (bubble) bubble.remove();
+            bubble = document.createElement('div');
+            bubble.dataset.msgKey = msgKey;
+            bubble.className = 'speech-bubble absolute -top-9 left-1/2 bg-slate-900/95 text-slate-100 border border-slate-600 text-xs px-2.5 py-1 rounded-lg shadow-lg whitespace-nowrap pointer-events-none max-w-[180px] truncate';
+            bubble.textContent = cat.lastMessage;
+            wrapper.appendChild(bubble);
+          }
+        } else if (bubble) {
+          bubble.remove();
+        }
+      });
+
+      const playersKey = activeEntries.map(([uid, c]) => `${uid}:${c.name}:${c.colorIndex}:${c.treatsEaten || 0}`).join('|');
+      if (playersKey !== lastPlayersKey) {
+        lastPlayersKey = playersKey;
+        playersView.innerHTML = activeEntries.map(([uid, cat]) => {
+          const isMe = uid === myId;
+          const pal = FUR_COLORS[cat.colorIndex] || FUR_COLORS[0];
+          return `
+            <div class="flex items-center gap-2.5 p-2 rounded-lg border ${isMe ? 'bg-slate-800 border-emerald-500/50' : 'bg-slate-950/60 border-slate-800'}">
+              <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-white/20" style="background-color:${pal.body}"></span>
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-medium text-slate-100 truncate">${escapeHtml(cat.name || 'Kitty')}${isMe ? ' (You)' : ''}</p>
+                <p class="text-[10px] text-slate-400">🐟 ${cat.treatsEaten || 0} treats</p>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      renderMinimap();
+    }
+
+    function renderChat() {
+      if (chatMessages.length === 0) {
+        chatMessagesEl.innerHTML = '<p class="text-slate-500 text-center py-4">No messages yet. Say hello!</p>';
+        return;
+      }
+      const sorted = [...chatMessages].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).slice(-60);
+      chatMessagesEl.innerHTML = sorted.map((m) => {
+        const pal = FUR_COLORS[m.colorIndex] || FUR_COLORS[0];
+        return `
+          <div class="leading-snug break-words">
+            <span class="font-semibold" style="color:${pal.body}">${escapeHtml(m.senderName || 'Kitty')}:</span>
+            <span class="text-slate-200 ml-1">${escapeHtml(m.text || '')}</span>
+          </div>
+        `;
+      }).join('');
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    }
+
+    function renderProfileModal() {
+      catNameInput.value = myCat.name;
+      previewNameEl.textContent = myCat.name || "Kitty";
+      selectedColorIndex = myCat.colorIndex || 0;
+      colorPickerEl.innerHTML = '';
+      FUR_COLORS.forEach((c, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = c.name;
+        btn.className = `w-10 h-10 rounded-full border-2 transition ${idx === selectedColorIndex ? 'border-emerald-400 scale-110 ring-2 ring-emerald-400/40' : 'border-slate-700'}`;
+        btn.style.backgroundColor = c.body;
+        btn.addEventListener('click', () => {
+          selectedColorIndex = idx;
+          renderProfileModal();
+        });
+        colorPickerEl.appendChild(btn);
+      });
+      catPreviewEl.innerHTML = createCatSVG(selectedColorIndex, false);
+    }
+
+    async function initFirebase() {
+      allCats[localPlayerId] = { ...myCat, updatedAt: Date.now() };
+      updateCamera();
+      renderCats();
+
+      try {
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        if (currentUser) {
+          isOnline = true;
+          delete allCats[localPlayerId];
+          connDot.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block';
+          connText.textContent = 'Online';
+          allCats[currentUser.uid] = { ...myCat, updatedAt: Date.now() };
+          renderCats();
+          subscribeToWorld();
+          await syncMyCat();
+        }
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        isOnline = false;
+        connDot.className = 'w-2 h-2 rounded-full bg-rose-400 inline-block';
+        connText.textContent = 'Offline';
+        showToast(`Offline mode: ${err.code || 'check Firebase settings'}`);
+      }
+    }
+
+    async function syncMyCat() {
+      if (!currentUser || !db) return;
+      try {
+        const myDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'cats', currentUser.uid);
+        await setDoc(myDocRef, {
+          name: myCat.name,
+          colorIndex: myCat.colorIndex,
+          x: myCat.x,
+          y: myCat.y,
+          facing: myCat.facing,
+          sleeping: myCat.sleeping,
+          lastMessage: myCat.lastMessage,
+          lastMessageAt: myCat.lastMessageAt,
+          treatsEaten: myCat.treatsEaten,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (err) {
+        console.error("Sync cat error:", err);
+      }
+    }
+
+    function subscribeToWorld() {
+      if (!currentUser || !db) return;
+
+      onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'cats'), (snap) => {
+        const next = {};
+        snap.forEach((d) => { next[d.id] = d.data(); });
+        allCats = next;
+        if (allCats[currentUser.uid]) {
+          myCat.treatsEaten = allCats[currentUser.uid].treatsEaten || myCat.treatsEaten;
+          treatsEatenBadge.textContent = `${myCat.treatsEaten}`;
+        }
+        renderCats();
+      }, (err) => console.error(err));
+
+      onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'treats'), (snap) => {
+        const next = {};
+        snap.forEach((d) => { next[d.id] = d.data(); });
+        activeTreats = next;
+        renderTreats();
+        checkAndEatTreats();
+      }, (err) => console.error(err));
+
+      onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'chat'), (snap) => {
+        const next = [];
+        snap.forEach((d) => { next.push({ id: d.id, ...d.data() }); });
+        chatMessages = next;
+        renderChat();
+      }, (err) => console.error(err));
+    }
+
+    async function checkAndEatTreats() {
+      const now = Date.now();
+      for (const [treatId, treat] of Object.entries(activeTreats)) {
+        if (now - (treat.createdAt || now) > 60000) continue;
+        const dist = Math.hypot((treat.x ?? 1200) - myCat.x, (treat.y ?? 800) - myCat.y);
+        if (dist < 48) {
+          delete activeTreats[treatId];
+          renderTreats();
+          myCat.treatsEaten = (myCat.treatsEaten || 0) + 1;
+          treatsEatenBadge.textContent = `${myCat.treatsEaten}`;
+          if (isOnline && currentUser && db) {
+            try {
+              await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'treats', treatId));
+              await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'cats', currentUser.uid), {
+                treatsEaten: increment(1),
+                updatedAt: Date.now()
+              });
+            } catch (e) {}
+          }
+        }
+      }
+    }
+
+    // Chat Submit
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text) return;
+      chatInput.value = '';
+
+      myCat.lastMessage = text;
+      myCat.lastMessageAt = Date.now();
+      const activeId = currentUser ? currentUser.uid : localPlayerId;
+      allCats[activeId] = { ...myCat, updatedAt: Date.now() };
+      renderCats();
+
+      if (isOnline && currentUser && db) {
+        try {
+          await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'chat'), {
+            text,
+            senderName: myCat.name,
+            colorIndex: myCat.colorIndex,
+            senderId: currentUser.uid,
+            createdAt: Date.now()
+          });
+          await syncMyCat();
+        } catch (err) {
+          showToast('Failed to send message');
+        }
+      } else {
+        chatMessages.push({ text, senderName: myCat.name, colorIndex: myCat.colorIndex, createdAt: Date.now() });
+        renderChat();
+      }
+    });
+
+    // Thumbstick + Keyboard Movement
+    const thumbstickBase = document.getElementById('thumbstick-base');
+    const thumbstickKnob = document.getElementById('thumbstick-knob');
+    let stickActive = false, stickPointerId = null;
+    let stickVec = { x: 0, y: 0 };
+    const keysPressed = new Set();
+    let lastSyncTime = 0, isDirtyMove = false;
+    let lastFrameTime = performance.now();
+
+    function updateThumbstick(clientX, clientY) {
+      const rect = thumbstickBase.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = rect.width * 0.38;
+      let dx = clientX - cx, dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      thumbstickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      stickVec.x = dx / maxR;
+      stickVec.y = dy / maxR;
+    }
+
+    function resetThumbstick() {
+      stickActive = false; stickPointerId = null;
+      stickVec.x = 0; stickVec.y = 0;
+      thumbstickKnob.style.transform = 'translate(0px, 0px)';
+    }
+
+    thumbstickBase.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); stickActive = true; stickPointerId = e.pointerId;
+      thumbstickBase.setPointerCapture(e.pointerId);
+      updateThumbstick(e.clientX, e.clientY);
+    });
+    thumbstickBase.addEventListener('pointermove', (e) => {
+      if (!stickActive || e.pointerId !== stickPointerId) return;
+      e.preventDefault(); updateThumbstick(e.clientX, e.clientY);
+    });
+    thumbstickBase.addEventListener('pointerup', (e) => {
+      if (e.pointerId !== stickPointerId) return;
+      resetThumbstick();
+      if (isDirtyMove) { syncMyCat(); isDirtyMove = false; }
+    });
+    thumbstickBase.addEventListener('pointercancel', resetThumbstick);
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement === catNameInput || document.activeElement === chatInput) return;
+      const k = e.key.toLowerCase();
+      if (k === 'e') { triggerInteract(); return; }
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) keysPressed.add(k);
+    });
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (keysPressed.has(k)) {
+        keysPressed.delete(k);
+        if (keysPressed.size === 0 && isDirtyMove) { syncMyCat(); isDirtyMove = false; }
+      }
+    });
+
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      let vx = stickVec.x, vy = stickVec.y;
+      if (keysPressed.has('arrowleft') || keysPressed.has('a')) vx -= 1;
+      if (keysPressed.has('arrowright') || keysPressed.has('d')) vx += 1;
+      if (keysPressed.has('arrowup') || keysPressed.has('w')) vy -= 1;
+      if (keysPressed.has('arrowdown') || keysPressed.has('s')) vy += 1;
+
+      const mag = Math.hypot(vx, vy);
+      if (mag > 0.08) {
+        if (mag > 1) { vx /= mag; vy /= mag; }
+        const speed = Date.now() < speedBoostUntil ? 540 : 340;
+        let nextX = myCat.x + vx * speed * dt;
+        let nextY = myCat.y + vy * speed * dt;
+
+        // Clamp to larger island shoreline ellipse
+        const cx = 1200, cy = 800, rx = 820, ry = 540;
+        const nx = (nextX - cx) / rx, ny = (nextY - cy) / ry;
+        const d = Math.hypot(nx, ny);
+        if (d > 1) { nextX = cx + (nx / d) * rx; nextY = cy + (ny / d) * ry; }
+
+        if (Math.abs(vx) > 0.05) myCat.facing = vx < 0 ? -1 : 1;
+        myCat.x = nextX; myCat.y = nextY; myCat.sleeping = false;
+        isDirtyMove = true;
+
+        const activeId = currentUser ? currentUser.uid : localPlayerId;
+        allCats[activeId] = { ...myCat, updatedAt: Date.now() };
+        updateCamera();
+        renderCats();
+        checkAndEatTreats();
+        checkLandmark();
+
+        if (isOnline && now - lastSyncTime > 120) {
+          lastSyncTime = now;
+          syncMyCat();
+        }
+      }
+      requestAnimationFrame(gameLoop);
+    }
+    requestAnimationFrame(gameLoop);
+
+    // Buttons & Tabs
+    document.getElementById('drop-treat-btn').addEventListener('click', async () => {
+      const emoji = TREAT_EMOJIS[Math.floor(Math.random() * TREAT_EMOJIS.length)];
+      const tx = myCat.x + (Math.random() - 0.5) * 140;
+      const ty = myCat.y + (Math.random() - 0.5) * 140;
+      if (!isOnline || !currentUser || !db) {
+        activeTreats['local-' + Date.now()] = { x: tx, y: ty, emoji, createdAt: Date.now() };
+        renderTreats();
+        return;
+      }
+      try {
+        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'treats'), {
+          x: tx, y: ty, emoji, droppedBy: currentUser.uid, createdAt: Date.now()
+        });
+      } catch (e) {}
+    });
+
+    document.getElementById('nap-btn').addEventListener('click', () => {
+      myCat.sleeping = !myCat.sleeping;
+      const activeId = currentUser ? currentUser.uid : localPlayerId;
+      allCats[activeId] = { ...myCat, updatedAt: Date.now() };
+      renderCats();
+      if (isOnline) syncMyCat();
+    });
+
+    const tabChat = document.getElementById('tab-chat');
+    const tabPlayers = document.getElementById('tab-players');
+    const chatView = document.getElementById('chat-view');
+    tabChat.addEventListener('click', () => {
+      tabChat.className = 'flex-1 py-2.5 text-xs font-display font-semibold text-emerald-400 border-b-2 border-emerald-400';
+      tabPlayers.className = 'flex-1 py-2.5 text-xs font-display font-semibold text-slate-400 hover:text-slate-200';
+      chatView.classList.remove('hidden'); playersView.classList.add('hidden');
+    });
+    tabPlayers.addEventListener('click', () => {
+      tabPlayers.className = 'flex-1 py-2.5 text-xs font-display font-semibold text-emerald-400 border-b-2 border-emerald-400';
+      tabChat.className = 'flex-1 py-2.5 text-xs font-display font-semibold text-slate-400 hover:text-slate-200';
+      playersView.classList.remove('hidden'); chatView.classList.add('hidden');
+    });
+
+    document.getElementById('toggle-chat-btn').addEventListener('click', () => {
+      sidePanel.classList.toggle('hidden');
+      sidePanel.classList.toggle('flex');
+    });
+    document.getElementById('close-panel-btn').addEventListener('click', () => {
+      sidePanel.classList.add('hidden');
+      sidePanel.classList.remove('flex');
+    });
+
+    document.getElementById('open-profile-btn').addEventListener('click', () => {
+      renderProfileModal();
+      profileModal.classList.remove('hidden');
+      profileModal.classList.add('flex');
+    });
+    document.getElementById('close-profile-btn').addEventListener('click', () => {
+      profileModal.classList.add('hidden');
+      profileModal.classList.remove('flex');
+    });
+    catNameInput.addEventListener('input', () => {
+      previewNameEl.textContent = catNameInput.value.trim() || "Kitty";
+    });
+    document.getElementById('save-profile-btn').addEventListener('click', async () => {
+      myCat.name = catNameInput.value.trim().slice(0, 16) || "Kitty";
+      myCat.colorIndex = selectedColorIndex;
+      const activeId = currentUser ? currentUser.uid : localPlayerId;
+      allCats[activeId] = { ...myCat, updatedAt: Date.now() };
+      profileModal.classList.add('hidden');
+      profileModal.classList.remove('flex');
+      renderCats();
+      if (isOnline) await syncMyCat();
+      showToast(`Saved as ${myCat.name}`);
+    });
+
+    window.addEventListener('resize', updateCamera);
+    window.addEventListener('load', () => {
+      renderMenu();
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
